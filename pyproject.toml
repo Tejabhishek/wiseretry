@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wiseretry"
-version = "0.1.0"
-description = "Budget-aware retries for Python: full jitter, HTTP Retry-After, deadlines, and retry budgets."
+version = "0.2.0"
+description = "Budget-aware retries for Python: full jitter, HTTP Retry-After, deadlines, retry budgets, and mid-stream resume."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -18,6 +18,8 @@ keywords = [
     "retry-after",
     "asyncio",
     "resilience",
+    "llm",
+    "streaming",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",

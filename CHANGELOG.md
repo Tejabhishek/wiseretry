@@ -7,17 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
-- Checkpointed mid-stream retry for sync and async generators
-- `TextCheckpoint`, `continue_prompt`, and async `idle_timeout` for LLM token streams
-- `examples/llm_stream.py` resumes a dropped model stream from the text already received
-- `examples/paginated.py` resumes a dropped page from the last row id
-- Demo recording and README use cases cover stream resume
-- LLM/agent usage example in the README and `examples/llm_timeout.py`
-- Demo recording covers the simulator and a real retry of a model timeout
-- `examples/http_429.py` prints the 429 retry and `Retry-After` wait
-- README notes on CI status and which operations are safe to retry
+- Checkpointed mid-stream retry for sync and async generators (`retry_iter`, `retry_aiter`, `@retry_stream`)
+- `TextCheckpoint`, `continue_prompt`, identity-based dedup, and async `idle_timeout` for LLM token streams
+- `@retry` now rejects generator functions and points to the stream helpers
+- Examples for LLM stream resume and paginated row resume
+- README use cases, CI badge, and an updated demo covering stream resume, 429, and model timeouts
+- Notes on which operations are safe to retry
 
 ## [0.1.0] - 2026-12-29
 
@@ -33,3 +32,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Retry-storm simulator, comparison helper, and `python -m wiseretry simulate`
 - Fail-fast when `Retry-After` or backoff exceeds the remaining timeout or deadline
 - `wiseretry.testing.fake_clock` for deterministic timeout tests
+
+[Unreleased]: https://github.com/Tejabhishek/wiseretry/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Tejabhishek/wiseretry/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Tejabhishek/wiseretry/releases/tag/v0.1.0
