@@ -1,6 +1,11 @@
 # wiseretry
 
 [![CI](https://github.com/Tejabhishek/wiseretry/actions/workflows/ci.yml/badge.svg)](https://github.com/Tejabhishek/wiseretry/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/wiseretry.svg?logo=pypi&logoColor=white)](https://pypi.org/project/wiseretry/)
+[![Python versions](https://img.shields.io/pypi/pyversions/wiseretry.svg?logo=python&logoColor=white)](https://pypi.org/project/wiseretry/)
+[![License: MIT](https://img.shields.io/github/license/Tejabhishek/wiseretry.svg)](https://github.com/Tejabhishek/wiseretry/blob/main/LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](https://github.com/Tejabhishek/wiseretry/blob/main/pyproject.toml)
 
 Budget-aware retries for Python.
 
