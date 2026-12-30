@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- LLM/agent usage example in the README and `examples/llm_timeout.py`
+- Demo recording covers the simulator and a real retry of a model timeout
+- `examples/http_429.py` prints the 429 retry and `Retry-After` wait
+- README notes on CI status and which operations are safe to retry
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

@@ -1,12 +1,16 @@
 # wiseretry
 
+[![CI](https://github.com/Tejabhishek/wiseretry/actions/workflows/ci.yml/badge.svg)](https://github.com/Tejabhishek/wiseretry/actions/workflows/ci.yml)
+
 Budget-aware retries for Python.
 
-`wiseretry` retries flaky calls with full jitter, honors HTTP `Retry-After`, stops on a real wall-clock deadline, and caps retry traffic with a process-wide budget. It is a small standard-library package for sync and async code.
+`wiseretry` retries flaky calls with full jitter, honors HTTP `Retry-After`, stops on a real wall-clock deadline, and caps retry traffic with a process-wide budget. It is a small standard-library package for sync and async code, including LLM and agent workloads.
 
 ```bash
 pip install wiseretry
 ```
+
+![Retry storm comparison, an LLM timeout retry, and an HTTP 429 retry](https://raw.githubusercontent.com/Tejabhishek/wiseretry/main/assets/demo.gif)
 
 ## See the retry storm before you ship
 
@@ -55,6 +59,65 @@ def call_model(prompt: str) -> str:
 
 `on` is required. Infinite retries are not the default. When retrying stops, the original exception is raised with a note such as `wiseretry stopped: timeout`.
 
+## LLM and agent calls
+
+Model APIs fail the same way other HTTP dependencies fail: timeouts, `429` rate limits, and brief `5xx` blips. The expensive failure mode is a fleet of workers retrying together, ignoring `Retry-After`, and burning the user's remaining request time.
+
+Create one budget per provider at process start. Give each user-facing request a deadline. Retry only the transient errors.
+
+```python
+from wiseretry import RetryBudget, deadline, retry
+
+model_budget = RetryBudget(ratio=0.1)  # retries stay near 10% of model calls
+
+@retry(
+    on=(TimeoutError, ConnectionError),
+    attempts=4,
+    timeout=20.0,
+    budget=model_budget,
+)
+def complete(prompt: str) -> str:
+    response = client.responses.create(
+        model="gpt-4.1-mini",
+        input=prompt,
+        timeout=8.0,
+    )
+    return response.output_text
+
+with deadline(8.0):
+    answer = complete("Summarize this support ticket")
+```
+
+A chat request that has 8 seconds left will not sleep through a 20-second backoff. Nested tool calls share that same remaining time. During a provider brownout, the budget keeps retries from multiplying traffic and spend.
+
+```bash
+python examples/llm_timeout.py
+```
+
+```text
+retry 1: provider timeout
+echo:hello
+```
+
+Retry timeouts, connection drops, `429`, and `5xx`. Do not retry `401` invalid keys, `400` bad prompts, or non-idempotent tool writes unless the operation is safe to repeat.
+
+## Retry only safe operations
+
+A retry repeats the whole call. That is safe when doing it twice has the same effect as doing it once.
+
+Safe to retry:
+
+- reading a user, listing models, embedding a prompt
+- `GET` requests
+- a completion that has not started a tool write
+
+Unsafe unless the API is idempotent, usually with an idempotency key:
+
+- charging a card, sending an email, creating an order
+- agent tools that write: `refund`, `send_email`, `create_ticket`
+
+If a write times out, the server may already have applied it. Retrying can do it twice. Retry the read. For a write, retry only when the operation is safe to repeat.
+
 ## HTTP 429 and Retry-After
 
 ```python
@@ -67,6 +130,15 @@ def fetch(url: str) -> httpx.Response:
     response = httpx.get(url)
     response.raise_for_status()
     return response
+```
+
+```bash
+python examples/http_429.py
+```
+
+```text
+retry 1: transient HTTP status 429, Retry-After 1s
+ok
 ```
 
 If the exception carries `retry_after`, or a `response.headers["Retry-After"]` value, `wiseretry` waits at least that long. Delay-seconds and HTTP-dates are both accepted. When `Retry-After` is a date and the response also has `Date`, the wait is `Retry-After - Date`, so a skewed client clock does not retry too early.

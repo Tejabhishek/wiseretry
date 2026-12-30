@@ -14,6 +14,25 @@ def test_readme_quick_start_shape() -> None:
     assert call_model("hello") == "hello"
 
 
+def test_readme_llm_budget_and_deadline() -> None:
+    model_budget = RetryBudget(ratio=0.1)
+
+    @retry(
+        on=(TimeoutError, ConnectionError),
+        attempts=4,
+        timeout=20.0,
+        budget=model_budget,
+        logger=False,
+    )
+    def complete(prompt: str) -> str:
+        return prompt
+
+    with deadline(8.0):
+        assert complete("Summarize this support ticket") == (
+            "Summarize this support ticket"
+        )
+
+
 def test_readme_budget_and_deadline() -> None:
     api_budget = RetryBudget(ratio=0.1)
 
