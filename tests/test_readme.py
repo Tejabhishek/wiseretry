@@ -3,6 +3,7 @@ from __future__ import annotations
 from wiseretry import RetryBudget, deadline, retry, retry_call, time_remaining
 from wiseretry.http import is_retryable_http_exception
 from wiseretry.sim import Scenario, assert_amplification_below, simulate
+from wiseretry.stream import TextCheckpoint, continue_prompt, retry_iter
 from wiseretry.testing import fast_retries
 
 
@@ -61,6 +62,65 @@ def test_readme_retry_call_and_http_predicate() -> None:
         "https://example.test"
     )
     assert is_retryable_http_exception(TimeoutError()) is True
+
+
+def test_readme_stream_resume() -> None:
+    progress = TextCheckpoint()
+
+    def open_stream(prefix: str | None) -> object:
+        prompt = continue_prompt("Summarize this ticket", prefix)
+        if prefix is None:
+            yield "Hello"
+            raise ConnectionError("dropped")
+        assert "Hello" in prompt
+        yield " world"
+
+    with fast_retries():
+        text = "".join(
+            retry_iter(
+                open_stream,
+                on=(TimeoutError, ConnectionError),
+                checkpoint=progress,
+                attempts=4,
+                timeout=20.0,
+                logger=False,
+                jitter="none",
+                base=0,
+            )
+        )
+    assert text == "Hello world"
+
+
+def test_readme_paginated_resume() -> None:
+    rows = [{"id": 1, "name": "ada"}, {"id": 2, "name": "alan"}]
+    opens = {"n": 0}
+
+    def open_rows(after_id: int | None) -> object:
+        opens["n"] += 1
+        start = 0 if after_id is None else after_id
+        for row in rows:
+            if row["id"] <= start:
+                continue
+            yield row
+            if opens["n"] == 1 and row["id"] == 1:
+                raise ConnectionError("page dropped")
+
+    with fast_retries():
+        names = [
+            row["name"]
+            for row in retry_iter(
+                open_rows,
+                on=ConnectionError,
+                checkpoint=lambda row: row["id"],
+                identity=lambda row: row["id"],
+                attempts=4,
+                timeout=30.0,
+                logger=False,
+                jitter="none",
+                base=0,
+            )
+        ]
+    assert names == ["ada", "alan"]
 
 
 def test_readme_simulator_and_fast_retries() -> None:

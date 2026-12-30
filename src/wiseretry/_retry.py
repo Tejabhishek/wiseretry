@@ -46,6 +46,7 @@ class RetryState:
     exception: BaseException | None = None
     result: Any = None
     stop_reason: StopReason | None = None
+    checkpoint: Any = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,9 @@ def retry(
     )
 
     def decorator(fn: Callable[P, R]) -> Callable[P, R]:
+        from wiseretry.stream import reject_generator_retry
+
+        reject_generator_retry(fn)
         if inspect.iscoroutinefunction(fn):
 
             @wraps(fn)
