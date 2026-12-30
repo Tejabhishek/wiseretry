@@ -1,0 +1,48 @@
+- name: bug
+  color: d73a4a
+  description: Something is broken
+- name: enhancement
+  color: a2eeef
+  description: New feature or improvement
+- name: documentation
+  color: 0075ca
+  description: README, examples, or API docs
+- name: question
+  color: d876e3
+  description: Usage question
+- name: duplicate
+  color: cfd3d7
+  description: Already reported
+- name: invalid
+  color: e4e669
+  description: Not a valid issue
+- name: wontfix
+  color: ffffff
+  description: Will not be worked on
+- name: good first issue
+  color: 7057ff
+  description: Good for newcomers
+- name: help wanted
+  color: 008672
+  description: Extra attention needed
+- name: async
+  color: 1d76db
+  description: asyncio retry behavior
+- name: http
+  color: 0e8a16
+  description: HTTP status codes or Retry-After
+- name: retry-policy
+  color: fbca04
+  description: Backoff, jitter, deadlines, or budgets
+- name: simulator
+  color: c5def5
+  description: Retry-storm simulator
+- name: packaging
+  color: bfd4f2
+  description: Build, install, or PyPI
+- name: ci
+  color: 5319e7
+  description: GitHub Actions or tooling
+- name: breaking-change
+  color: b60205
+  description: Incompatible API change

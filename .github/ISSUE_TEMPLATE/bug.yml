@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a retry, deadline, budget, or HTTP parsing bug
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Include the traceback and the stop reason note if one was attached.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: A short snippet is enough.
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: wiseretry version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: 3.12
+    validations:
+      required: true
