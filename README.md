@@ -10,7 +10,7 @@ Budget-aware retries for Python.
 pip install wiseretry
 ```
 
-![Retry storm comparison, an LLM timeout retry, and an HTTP 429 retry](https://raw.githubusercontent.com/Tejabhishek/wiseretry/main/assets/demo.gif)
+![Retry storm comparison, LLM retries, HTTP 429, and stream resume](https://raw.githubusercontent.com/Tejabhishek/wiseretry/main/assets/demo.gif)
 
 ## See the retry storm before you ship
 
@@ -100,6 +100,75 @@ echo:hello
 ```
 
 Retry timeouts, connection drops, `429`, and `5xx`. Do not retry `401` invalid keys, `400` bad prompts, or non-idempotent tool writes unless the operation is safe to repeat.
+
+## Mid-stream resume
+
+A normal retry starts the call over. That is wasteful for token streams, paginated APIs, and dataset shards: if the connection drops after 800 tokens, the user should keep those 800 tokens.
+
+`retry_iter` reopens the stream from a checkpoint. `@retry` is for ordinary calls. Use `@retry_stream` or `retry_iter` for generators.
+
+### LLM token stream
+
+`TextCheckpoint` stores the text already shown. `continue_prompt` asks the model to continue without repeating that prefix. On async streams, `idle_timeout` treats a silent stall as a retryable `TimeoutError`.
+
+```python
+from wiseretry.stream import TextCheckpoint, continue_prompt, retry_iter
+
+progress = TextCheckpoint()
+
+def open_stream(prefix: str | None):
+    prompt = continue_prompt("Summarize this ticket", prefix)
+    yield from client.stream(prompt)
+
+for token in retry_iter(
+    open_stream,
+    on=(TimeoutError, ConnectionError),
+    checkpoint=progress,
+    attempts=4,
+    timeout=20.0,
+):
+    print(token, end="")
+```
+
+```bash
+python examples/llm_stream.py
+```
+
+```text
+retry 1: stream dropped after 'Hello'
+Hello world
+```
+
+The user keeps `Hello`. The next attempt continues from that prefix instead of regenerating the whole answer.
+
+### Paginated API or dataset shard
+
+Checkpoint the last row id or cursor. Pass `identity=` so a resumed page does not yield the same record twice. The same pattern fits embedding batches, eval shards, and log tails.
+
+```python
+from wiseretry.stream import retry_iter
+
+def open_rows(after_id: int | None):
+    yield from api.list_rows(after_id=after_id)
+
+rows = retry_iter(
+    open_rows,
+    on=ConnectionError,
+    checkpoint=lambda row: row["id"],
+    identity=lambda row: row["id"],
+    attempts=4,
+    timeout=30.0,
+)
+```
+
+```bash
+python examples/paginated.py
+```
+
+```text
+retry 1: page dropped after id=2
+['ada', 'alan', 'grace']
+```
 
 ## Retry only safe operations
 
@@ -212,9 +281,8 @@ Use `retry_call_async` for coroutine functions.
 
 ## Roadmap
 
-Later extras, not in 0.1.0:
+Later extras:
 
-- Mid-stream checkpointed retry for generators
 - Trio / AnyIO
 - OpenTelemetry hooks
 
